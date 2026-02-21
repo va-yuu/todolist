@@ -646,7 +646,8 @@
     empty.style.display='none';
     label.textContent = left > 0 ? `${left} à faire` : 'Tout est fait 🎉';
 
-    todos.forEach(todo => {
+    const sorted = [...todos].sort((a,b) => a.done - b.done);
+    sorted.forEach(todo => {
       const li = document.createElement('li');
       li.className = 'todo-item'+(todo.done?' done':'');
       li.dataset.id = todo.id;
@@ -683,8 +684,20 @@
     const t = todoById(id); if(!t) return;
     t.done = !t.done;
     save.todos();
-    renderAll();
-    if (currentTab==='groups') renderGroups(currentFilter);
+
+    const liEl = document.querySelector(`.todo-item[data-id="${id}"], .group-todo-item[data-id="${id}"]`);
+    if (liEl) {
+      liEl.style.transition = 'opacity .25s, transform .25s';
+      liEl.style.opacity = '0';
+      liEl.style.transform = t.done ? 'translateY(8px)' : 'translateY(-8px)';
+      setTimeout(() => {
+        renderAll();
+        if (currentTab==='groups') renderGroups(currentFilter);
+      }, 220);
+    } else {
+      renderAll();
+      if (currentTab==='groups') renderGroups(currentFilter);
+    }
   }
 
   function deleteTodo(id, liEl) {
@@ -778,10 +791,11 @@
         em.textContent = filter ? 'Aucun résultat' : 'Aucune tâche — ajoutez-en une !';
         ul.appendChild(em);
       } else {
-        filtered.forEach(todo => {
+        [...filtered].sort((a,b) => a.done - b.done).forEach(todo => {
           const ri = todos.findIndex(t=>t.id===todo.id);
           const li = document.createElement('li');
           li.className='group-todo-item'+(todo.done?' done':'');
+          li.dataset.id = todo.id;
 
           const ck = document.createElement('div');
           ck.className='check'+(todo.done?' checked':'');
